@@ -1,0 +1,47 @@
+[global]
+# K501U palette; leave font and geometry at Dunst defaults.
+
+transparency = 0
+
+font = UbuntuMono Nerd Font Mono 18
+
+width = 450
+padding = 12
+horizontal_padding = 16
+
+min_icon_size = 32
+max_icon_size = 48
+
+corner_radius = 12
+
+background = "#1a1b26"
+foreground = "#c0caf5"
+frame_color = "#424561"
+separator_color = frame
+
+icon_position = left
+
+markup = full
+format = "<b>%s</b>\n%b"
+
+mouse_left_click = do_action,close_current
+mouse_middle_click = close_current
+mouse_right_click = close_all
+
+[urgency_low]
+background = "#1a1b26"
+foreground = "#a9b1d6"
+frame_color = "#50515A"
+timeout = 4
+
+[urgency_normal]
+background = "#1a1b26"
+foreground = "#c0caf5"
+frame_color = "#424561"
+timeout = 8
+
+[urgency_critical]
+background = "#3b2240"
+foreground = "#f7768e"
+frame_color = "#f7768e"
+timeout = 0

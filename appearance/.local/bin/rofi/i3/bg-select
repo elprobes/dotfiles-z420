@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Select images from the existing local wallpaper directory.
+set -u
+set -o pipefail
+dir="$HOME/.local/share/wallpapers"
+[[ -d "$dir" ]] || { notify-send "Wallpaper" "Wallpaper directory missing"; exit 1; }
+mapfile -d '' -t images < <(find -L "$dir" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0 | sort -z)
+if (( ${#images[@]} == 0 )); then
+    notify-send "Wallpaper" "No images available"
+    exit 0
+fi
+choice=$(
+    for img in "${images[@]}"; do
+        printf '%s\0icon\x1fthumbnail://%s\n' "${img##*/}" "$img"
+    done | rofi -dmenu -i -no-custom -format i -p 'Wallpapers' -show-icons \
+        -theme-str 'window { width: 75%; }
+        listview { columns: 3; lines: 3; spacing: 8px; cycle: true; dynamic: true; }
+        element { orientation: vertical; padding: 5px; }
+        element-icon { size: 128px; }
+        element-text { horizontal-align: 0.5; }'
+) || exit 0
+[[ "$choice" =~ ^[0-9]+$ ]] && (( choice < ${#images[@]} )) || exit 0
+wallpaper="${images[choice]}"
+if feh --bg-fill "$wallpaper"; then
+    notify-send -u low "Wallpaper applied" "${wallpaper##*/}"
+else
+    notify-send -u critical "Wallpaper" "Could not apply image"
+    exit 1
+fi

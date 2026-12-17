@@ -106,10 +106,14 @@ bindsym $mod+Shift+9 move container to workspace $wsChatGPT
 bindsym $mod+Shift+g exec --no-startup-id chatgpt
 
 # Desktop background con feh
-exec --no-startup-id feh --bg-fill ~/.local/share/wallpapers/vico-planet-pixel.jpg
+exec --no-startup-id ~/.local/bin/wallpaper/restore-wallpaper
+
+# Root window cursor only (no global cursor theme/size override)
+exec_always --no-startup-id xsetroot -xcf /usr/share/icons/Adwaita/cursors/left_ptr 24
 
 # Launch picom compositor
 exec --no-startup-id picom --config ~/.config/picom/picom.conf
+exec --no-startup-id dunst
 
 # Polkit authentication agent
 exec --no-startup-id /usr/bin/lxqt-policykit-agent
@@ -157,3 +161,22 @@ default_floating_border pixel 2
 hide_edge_borders smart
 
 exec --no-startup-id xrandr --output HDMI-0 --mode 1920x1080
+
+# Productivity menus
+bindsym $mod+period exec --no-startup-id ~/.local/bin/rofi/i3/scratchpad-menu
+bindsym $mod+n exec --no-startup-id ~/.local/bin/rofi/i3/notes
+bindsym $mod+Shift+n exec --no-startup-id ~/.local/bin/rofi/hstr
+bindsym $mod+Shift+b exec --no-startup-id ~/.local/bin/rofi/calchi
+for_window [class="^floating-note$"] floating enable, move position center
+
+# Wallpaper selection
+bindsym $mod+Ctrl+b exec --no-startup-id ~/.local/bin/rofi/i3/bg-select
+
+# Audio keys (Fn/media keys)
+bindsym XF86AudioRaiseVolume exec --no-startup-id ~/.local/bin/audio/volume-notify up
+bindsym XF86AudioLowerVolume exec --no-startup-id ~/.local/bin/audio/volume-notify down
+bindsym XF86AudioMute exec --no-startup-id ~/.local/bin/audio/volume-notify mute
+
+# Graphic session management: do not suspend, power off or reboot the server.
+bindsym $mod+Shift+p exec --no-startup-id ~/.local/bin/rofi/closing
+bindsym $mod+Ctrl+l exec --no-startup-id i3lock --color=1a1b26

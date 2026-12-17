@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+export LC_ALL=C
+target=@DEFAULT_AUDIO_SINK@
+title=Volume
+case "${1:-}" in
+    up) wpctl set-volume -l 1.0 "$target" 5%+ || exit 1 ;;
+    down) wpctl set-volume "$target" 5%- || exit 1 ;;
+    mute) wpctl set-mute "$target" toggle || exit 1 ;;
+    mic)
+        target=@DEFAULT_AUDIO_SOURCE@
+        title=Microphone
+        wpctl set-mute "$target" toggle || exit 1 ;;
+    *) exit 2 ;;
+esac
+state=$(wpctl get-volume "$target") || exit 1
+if [[ "$state" == *'[MUTED]'* ]]; then
+    message="Muted"
+else
+    message=$(awk '/^Volume:/ {printf "%d%%", $2 * 100 + 0.5}' <<< "$state")
+fi
+notify-send -u low -r 9991 "$title" "$message"

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+file="${HISTFILE:-$HOME/.bash_history}"
+[[ -r "$file" ]] || { notify-send "History" "No Bash history file"; exit 0; }
+choice=$(tac -- "$file" | awk 'NF && !/^#[0-9]+$/ && !seen[$0]++' |
+    rofi -dmenu -i -no-custom -p 'Shell history') || exit 0
+[[ -n "$choice" ]] || exit 0
+printf '%s' "$choice" | xclip -selection clipboard

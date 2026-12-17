@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Z420 is also a server: only manage the graphical session.
+set -u
+set -o pipefail
+confirm() {
+    local answer
+    answer=$(printf 'No\nYes\n' | rofi -dmenu -no-custom -p "$1") || return 1
+    [[ "$answer" == Yes ]]
+}
+
+choice=$(printf '%s\n' "Lock screen" "Logout" "Close window" |
+    rofi -dmenu -i -no-custom -p "Session") || exit 0
+case "$choice" in
+    "Lock screen")
+        i3lock --color=1a1b26 || notify-send "Session" "Could not lock screen"
+        ;;
+    "Logout")
+        confirm "Exit i3? Save your work first." || exit 0
+        i3-msg exit
+        ;;
+    "Close window")
+        # Only i3-managed windows, never an arbitrary user/system process.
+        tree=$(i3-msg -t get_tree) || exit 1
+        windows=$(jq -c '[.. | objects | select(.window? != null) |
+            {id, name: (.name // ""), class: (.window_properties.class // "Unknown")}]' <<< "$tree") || exit 1
+        if [[ $(jq length <<< "$windows") == 0 ]]; then
+            notify-send "Session" "No windows"
+            exit 0
+        fi
+        selected=$(jq -r '.[] | "\(.class) | \(.name | gsub("[\\r\\n\\t]"; " "))"' <<< "$windows" |
+            rofi -dmenu -i -no-custom -format i -p "Close window") || exit 0
+        [[ "$selected" =~ ^[0-9]+$ ]] || exit 0
+        row=$(jq -ce --argjson i "$selected" '.[$i] // empty' <<< "$windows") || exit 0
+        id=$(jq -r .id <<< "$row")
+        [[ "$id" =~ ^[0-9]+$ ]] || exit 1
+        name=$(jq -r .name <<< "$row")
+        confirm "Close $name? Save your work first." || exit 0
+        i3-msg "[con_id=$id] kill" >/dev/null || notify-send "Session" "Could not close window"
+        ;;
+esac

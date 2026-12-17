@@ -15,4 +15,4 @@ configuration {
 
 //@theme "~/.config/rofi/themes/brotech-tn.rasi"
 
-@theme "/home/sans1/.config/rofi/themes/brotech.rasi"
+@theme "~/.config/rofi/themes/brotech.rasi"

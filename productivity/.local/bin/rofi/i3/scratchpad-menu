@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+umask 077
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/i3-scratchpad-mru"
+mkdir -p "$(dirname "$cache")"
+touch "$cache"
+tree=$(i3-msg -t get_tree) || exit 1
+rows=$(jq -c '
+  def walk($scratch; $hidden):
+    (.scratchpad_state // "none") as $state |
+    ($scratch or ($state != "none")) as $s |
+    ($hidden or (.name == "__i3_scratch")) as $h |
+    (if $s and .window != null then
+      {id, name: (.name // ""), class: (.window_properties.class // "Unknown"), hidden: $h}
+     else empty end),
+    ((.nodes[]?, .floating_nodes[]?) | walk($s; $h));
+  [walk(false; false)]
+' <<< "$tree") || exit 1
+if [[ $(jq length <<< "$rows") == 0 ]]; then
+    notify-send "Scratchpad" "No windows"
+    exit 0
+fi
+mru=$(jq -Rn '[inputs | tonumber?]' < "$cache")
+rows=$(jq -c --argjson mru "$mru" 'sort_by(.id as $id | ($mru | index($id)) // 999999)' <<< "$rows") || exit 1
+choice=$(jq -r '.[] | "\(.class) | \(.name | gsub("[\\r\\n\\t]"; " "))"' <<< "$rows" |
+    rofi -dmenu -i -no-custom -format i -p "Scratchpad") || exit 0
+[[ "$choice" =~ ^[0-9]+$ ]] || exit 0
+entry=$(jq -ce --argjson i "$choice" '.[$i] // empty' <<< "$rows") || exit 1
+id=$(jq -r .id <<< "$entry")
+if [[ $(jq -r .hidden <<< "$entry") == true ]]; then
+    i3-msg "[con_id=$id] scratchpad show" >/dev/null || exit 1
+else
+    i3-msg "[con_id=$id] focus" >/dev/null || exit 1
+fi
+tmp=$(mktemp "$cache.XXXXXX") || exit 1
+{ printf '%s\n' "$id"; grep -Fxv "$id" "$cache" || true; } | awk 'NR<=100' > "$tmp"
+mv -- "$tmp" "$cache"

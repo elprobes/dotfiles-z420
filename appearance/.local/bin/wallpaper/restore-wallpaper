@@ -1,0 +1,10 @@
+#!/bin/sh
+# Restore feh's saved selection; preserve the Z420's previous default otherwise.
+if [ -r "$HOME/.fehbg" ]; then
+    sh "$HOME/.fehbg" && exit 0
+fi
+default="$HOME/.local/share/wallpapers/vico-planet-pixel.jpg"
+if [ -r "$default" ]; then
+    exec feh --bg-fill "$default"
+fi
+exit 0

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+root="$HOME/notes"
+mkdir -p "$root" || exit 1
+root=$(realpath -e -- "$root") || exit 1
+open_note() { alacritty --class floating-note,floating-note -e nvim "$1" >/dev/null 2>&1 & }
+confirm() {
+    local answer
+    answer=$(printf 'No\nYes\n' | rofi -dmenu -no-custom -p "$1") || return 1
+    [[ "$answer" == Yes ]]
+}
+while true; do
+    mapfile -d '' -t files < <(find "$root" -type f -name '*.md' -printf '%T@ %p\0' | sort -znr | cut -z -d' ' -f2-)
+    choice=$(
+        { printf 'New note\n'; for f in "${files[@]}"; do printf '%s\n' "${f#"$root"/}" | tr '\r' ' '; done; } |
+        rofi -dmenu -i -no-custom -format i -p 'Notes (Alt+d delete, Alt+r copy, Alt+x run)' \
+            -kb-custom-1 Alt+d -kb-custom-2 Alt+r -kb-custom-3 Alt+x
+    )
+    rc=$?
+    [[ "$choice" =~ ^[0-9]+$ ]] || exit 0
+    if (( choice == 0 )); then
+        (( rc == 0 )) || continue
+        name=$(rofi -dmenu -p 'New note (relative path)') || continue
+        [[ -n "$name" && "$name" != /* ]] || continue
+        [[ "$name" == *.md ]] || name="$name.md"
+        file=$(realpath -m -- "$root/$name") || continue
+        [[ "$file" == "$root/"* ]] || { notify-send "Notes" "Path outside notes directory"; continue; }
+        mkdir -p -- "$(dirname "$file")" || exit 1
+        open_note "$file"
+        exit 0
+    fi
+    (( choice <= ${#files[@]} )) || exit 1
+    file="${files[choice-1]}"
+    # Only existing regular files inside the notes tree.
+    [[ -f "$file" && ! -L "$file" ]] || continue
+    case "$rc" in
+        0) open_note "$file"; exit 0 ;;
+        10)
+            if confirm "Delete $(basename "$file")?"; then
+                rm -- "$file" && notify-send "Notes" "Note deleted"
+            fi
+            ;;
+        11|12)
+            line=$(grep -v '^[[:space:]]*$' "$file" | rofi -dmenu -i -no-custom -p 'Select line') || continue
+            [[ -n "$line" ]] || continue
+            if (( rc == 11 )); then
+                printf '%s' "$line" | xclip -selection clipboard
+                notify-send "Notes" "Line copied"
+            elif confirm "Run: $line"; then
+                alacritty --hold -e bash -c "$line" >/dev/null 2>&1 &
+            fi
+            exit 0 ;;
+        *) exit 0 ;;
+    esac
+done

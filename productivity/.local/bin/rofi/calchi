@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -u
+set -o pipefail
+umask 077
+dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+history="$dir/rofi-calc-history"
+mkdir -p "$dir"
+touch "$history"
+while true; do
+    input=$(rofi -dmenu -i -p 'Calc (Alt+d: clear)' -kb-custom-1 Alt+d < "$history")
+    rc=$?
+    case "$rc" in
+        10) : > "$history"; notify-send "Calculator" "History cleared"; continue ;;
+        0) ;;
+        *) exit 0 ;;
+    esac
+    [[ -n "$input" ]] || continue
+    if grep -Fxq -- "$input" "$history"; then
+        result="${input##*= }"
+        printf '%s' "$result" | xclip -selection clipboard
+        notify-send "Calculator" "Copied: $result"
+        exit 0
+    fi
+    # Prevent interpreting a leading dash as a qalc option.
+    result=$(qalc -t "($input)" 2>/dev/null) || { notify-send "Calculator" "Invalid expression"; continue; }
+    [[ -n "$result" ]] || continue
+    result=$(printf '%s' "$result" | tr '\n' ' ')
+    entry="$input = $result"
+    tmp=$(mktemp "$history.XXXXXX") || exit 1
+    { printf '%s\n' "$entry"; grep -Fxv -- "$entry" "$history" || true; } | awk 'NR<=20' > "$tmp"
+    mv -- "$tmp" "$history"
+done
