@@ -1,6 +1,6 @@
 set $mod Mod4
 
-font pango:UbuntuMono Nerd Font Mono 11
+font pango:UbuntuMono Nerd Font Mono 14
 
 for_window [class="(?i)yad"] floating enable
 for_window [window_type="dialog"] floating enable
@@ -83,7 +83,6 @@ bindsym $mod+5 workspace number 5
 bindsym $mod+6 workspace number 6
 bindsym $mod+7 workspace number 7
 bindsym $mod+8 workspace number 8
-bindsym $mod+9 workspace number 9
 bindsym $mod+0 workspace number 10
 
 # Sposta su workspace
@@ -95,14 +94,25 @@ bindsym $mod+Shift+5 move container to workspace number 5
 bindsym $mod+Shift+6 move container to workspace number 6
 bindsym $mod+Shift+7 move container to workspace number 7
 bindsym $mod+Shift+8 move container to workspace number 8
-bindsym $mod+Shift+9 move container to workspace number 9
 bindsym $mod+Shift+0 move container to workspace number 10
+
+# ChatGPT Desktop
+set $wsChatGPT "9: GPT"
+
+assign [class="^Chatgpt$"] $wsChatGPT
+
+bindsym $mod+9 workspace $wsChatGPT
+bindsym $mod+Shift+9 move container to workspace $wsChatGPT
+bindsym $mod+Shift+g exec --no-startup-id chatgpt
 
 # Desktop background con feh
 exec --no-startup-id feh --bg-fill ~/.local/share/wallpapers/vico-planet-pixel.jpg
 
 # Launch picom compositor
 exec --no-startup-id picom --config ~/.config/picom/picom.conf
+
+# Polkit authentication agent
+exec --no-startup-id /usr/bin/lxqt-policykit-agent
 
 # Resize mode
 mode "resize" {
@@ -120,7 +130,7 @@ bindsym $mod+r mode "resize"
 bar {
     status_command i3status -c ~/.config/i3status/config
     position top
-    font pango:Ubuntu Mono Nerd Font 12
+    font pango:Ubuntu Mono Nerd Font 24
 
     colors {
         background #1a1b26
@@ -145,3 +155,5 @@ default_border pixel 2
 default_floating_border pixel 2
 
 hide_edge_borders smart
+
+exec --no-startup-id xrandr --output HDMI-0 --mode 1920x1080

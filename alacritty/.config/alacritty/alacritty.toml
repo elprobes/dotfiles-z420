@@ -4,7 +4,7 @@ padding = { x = 10, y = 10 }
 decorations = "none"
 
 [font]
-size = 13
+size = 16
 
 [font.normal]
 #family = "Hack Nerd Font Mono"
