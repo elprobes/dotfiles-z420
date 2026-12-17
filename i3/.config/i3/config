@@ -23,6 +23,9 @@ bindsym $mod+d exec rofi -show drun
 # Chiudi finestra
 bindsym $mod+Shift+q kill
 
+# Remote Desktop
+bindsym $mod+Shift+d exec --no-startup-id ~/.local/bin/rofi/i3/rdp-menu.sh
+
 # Mouse
 floating_modifier $mod
 tiling_drag modifier titlebar
